@@ -1,0 +1,90 @@
+<div class="chat-container">
+  <div class="card shadow-lg h-100 d-flex flex-column">
+    <!-- En-tête du chat -->
+    <div class="card-header bg-gradient text-white d-flex justify-content-between align-items-center">
+      <div>
+        <h5 class="mb-0">
+          <i class="bi bi-robot me-2"></i>Agent IA Conversationnel
+        </h5>
+        <small class="text-light">Session: {{ chatService.getConversationId() }}</small>
+      </div>
+      <div class="btn-group-vertical btn-group-sm">
+        <button type="button" 
+                class="btn btn-outline-light btn-sm" 
+                [class.active]="useStreaming"
+                (click)="toggleStreaming()"
+                title="Basculer entre streaming et réponse complète">
+          <i class="bi" [class]="useStreaming ? 'bi-flow-fill' : 'bi-chat-fill'"></i>
+          {{ useStreaming ? 'Streaming' : 'Normal' }}
+        </button>
+        <button type="button"
+                class="btn btn-outline-danger btn-sm" 
+                (click)="clearChat()"
+                title="Réinitialiser la conversation">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Zone de messages -->
+    <div class="card-body chat-box flex-grow-1 overflow-y-auto" #chatScroll>
+      @for (msg of messages; track $index) {
+        <div class="message-wrapper" [ngClass]="msg.role === 'user' ? 'user-wrapper' : 'agent-wrapper'">
+          <div class="message" [ngClass]="msg.role === 'user' ? 'user-message' : 'agent-message'">
+            <!-- Rôle et timestamp -->
+            <div class="message-header">
+              <strong class="message-role">
+                {{ msg.role === 'user' ? '👤 Vous' : '🤖 IA' }}
+              </strong>
+              @if (msg.timestamp) {
+                <small class="message-time">
+                  {{ msg.timestamp | date:'HH:mm:ss' }}
+                </small>
+              }
+            </div>
+            <!-- Contenu du message -->
+            <div class="message-content">
+              {{ msg.content }}
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Indicateur de chargement -->
+      @if (isLoading) {
+        <div class="message-wrapper agent-wrapper">
+          <div class="message agent-message loading-message">
+            <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+              <span class="visually-hidden">Chargement...</span>
+            </div>
+            <span>En train de réfléchir...</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Zone de saisie -->
+    <div class="card-footer bg-light border-top">
+      <div class="input-group">
+        <input type="text" 
+               [(ngModel)]="userInput" 
+               (keyup.enter)="sendMessage()"
+               class="form-control border-0" 
+               placeholder="Posez votre question (Enter pour envoyer)..."
+               [disabled]="isLoading"
+               autocomplete="off">
+        <button class="btn btn-primary" 
+                (click)="sendMessage()" 
+                [disabled]="!userInput.trim() || isLoading"
+                title="Envoyer le message (Ctrl+Enter)">
+          @if (isLoading) {
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-send me-2"></i>
+          }
+          Envoyer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

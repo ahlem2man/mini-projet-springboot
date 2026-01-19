@@ -1,0 +1,87 @@
+<div class="container d-flex justify-content-center align-items-center vh-100 login-bg">
+  <div class="card shadow-lg p-5" style="width: 100%; max-width: 420px; border-radius: 15px; border: none;">
+    
+    <!-- Entête -->
+    <div class="text-center mb-5">
+      <div class="logo-circle mb-3">
+        <i class="bi bi-robot" style="font-size: 2.5rem; color: #007bff;"></i>
+      </div>
+      <h2 class="fw-bold mb-1">Agent IA</h2>
+      <p class="text-muted">Plateforme de Chat Conversationnel</p>
+    </div>
+
+    <!-- Message d'erreur -->
+    @if (errorMessage) {
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+        <button type="button" class="btn-close" (click)="errorMessage = ''" aria-label="Close"></button>
+      </div>
+    }
+
+    <!-- Formulaire -->
+    <form (ngSubmit)="onLogin()" [class.was-validated]="isLoading" novalidate>
+      
+      <!-- Champ Utilisateur -->
+      <div class="mb-3">
+        <label for="username" class="form-label fw-semibold">Nom d'utilisateur</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-0">
+            <i class="bi bi-person text-primary"></i>
+          </span>
+          <input type="text" 
+                 id="username"
+                 [(ngModel)]="credentials.username" 
+                 name="username" 
+                 class="form-control border-start-0" 
+                 placeholder="admin ou user" 
+                 [disabled]="isLoading"
+                 required>
+        </div>
+        <small class="text-muted d-block mt-1">Essayez: <code>admin</code> ou <code>user</code></small>
+      </div>
+
+      <!-- Champ Mot de passe -->
+      <div class="mb-4">
+        <label for="password" class="form-label fw-semibold">Mot de passe</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-0">
+            <i class="bi bi-lock text-primary"></i>
+          </span>
+          <input [type]="showPassword ? 'text' : 'password'" 
+                 id="password"
+                 [(ngModel)]="credentials.password" 
+                 name="password" 
+                 class="form-control border-start-0" 
+                 placeholder="••••••••" 
+                 [disabled]="isLoading"
+                 required>
+          <button type="button" 
+                  class="btn btn-outline-secondary border-0" 
+                  (click)="togglePasswordVisibility()"
+                  [disabled]="isLoading">
+            <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+          </button>
+        </div>
+       
+      </div>
+
+      <!-- Bouton de connexion -->
+      <button type="submit" 
+              class="btn btn-primary w-100 py-2 fw-semibold" 
+              style="border-radius: 10px; font-size: 1rem;"
+              [disabled]="isLoading">
+        @if (isLoading) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Connexion en cours...
+        } @else {
+          <i class="bi bi-box-arrow-in-right me-2"></i>
+          Se connecter
+        }
+      </button>
+
+    </form>
+
+  
+  </div>
+</div>

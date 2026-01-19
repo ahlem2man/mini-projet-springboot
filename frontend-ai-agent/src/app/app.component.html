@@ -1,0 +1,8 @@
+<nav class="navbar navbar-dark bg-dark mb-4" *ngIf="authService.isLoggedIn()">
+  <div class="container-fluid">
+    <span class="navbar-brand">IA Agent Platform</span>
+    <button class="btn btn-outline-danger btn-sm" (click)="onLogout()">Déconnexion</button>
+  </div>
+</nav>
+
+<router-outlet></router-outlet>
