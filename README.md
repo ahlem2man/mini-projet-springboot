@@ -1,6 +1,6 @@
-# 🚀 Quick Start - Mini-Projet IA Conversationnel
+#  Quick Start - Mini-Projet IA Conversationnel
 
-## ⚡ 5 Minutes pour Démarrer
+##  5 Minutes pour Démarrer
 
 ### 1️⃣ Prérequis
 ```bash
@@ -121,7 +121,7 @@ curl -X GET "http://localhost:8082/api/agent/chat?message=Bonjour" \
 
 ---
 
-## 🎯 Endpoints Clés
+## Endpoints Clés
 
 ### Public (sans auth)
 ```
@@ -141,7 +141,7 @@ GET  /api/agent/history/{convId}     # Historique
 
 ---
 
-## 🧪 Lancer les Tests
+##  Lancer les Tests
 
 ```bash
 # Tous les tests
@@ -232,7 +232,7 @@ TOKEN=$(curl -X POST http://localhost:8080/api/auth/login ...)
 
 ---
 
-## 🚀 Scénarios de Test
+##  Scénarios de Test
 
 ### Scenario 1: Chat Simple
 ```bash
@@ -278,7 +278,7 @@ curl -X GET "http://localhost:8082/api/agent/chat?message=Tu%20as%20dit%20que%20
 
 ---
 
-## 📈 Monitoring
+##  Monitoring
 
 ### Eureka Dashboard
 ```
@@ -313,7 +313,7 @@ curl http://localhost:9092/actuator/health
 
 ---
 
-## ✅ Checklist Déploiement
+##  Checklist Déploiement
 
 - [ ] Ollama lancé et modèle llama3.2 disponible
 - [ ] MySQL avec 3 databases créées
@@ -327,7 +327,7 @@ curl http://localhost:9092/actuator/health
 
 ---
 
-## 📞 Support
+##  Support
 
 **Issues courants:**
 - Port déjà utilisé? → `lsof -i :PORT` puis `kill PID`
