@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.time.LocalDateTime;
 
 /**
  * Service pour communiquer avec les serveurs MCP
@@ -63,9 +64,12 @@ public class MCPToolService {
                 "Crée un rappel pour une tâche existante",
                 "http://localhost:9092"
         );
-        createReminder.addParameter("taskId", new ToolRegistry.ParameterDefinition("number", "ID de la tâche", true));
-        createReminder.addParameter("reminderTime", new ToolRegistry.ParameterDefinition("string", "Heure du rappel (HH:mm)", true));
+        createReminder.addParameter("taskId", new ToolRegistry.ParameterDefinition("number", "ID de la tâche", false));
+        createReminder.addParameter("reminderTime", new ToolRegistry.ParameterDefinition("string", "Date/Heure du rappel (ISO ou yyyy-MM-ddTHH:mm)", false));
         createReminder.addParameter("message", new ToolRegistry.ParameterDefinition("string", "Message du rappel", false));
+        // Compatibilité avec les commandes rapides: title/dueDate
+        createReminder.addParameter("title", new ToolRegistry.ParameterDefinition("string", "Titre du rappel (alias de message)", false));
+        createReminder.addParameter("dueDate", new ToolRegistry.ParameterDefinition("string", "Date/Heure du rappel (alias de reminderTime)", false));
 
         toolRegistry.registerTool("create_reminder", createReminder, this::callCreateReminder);
 
@@ -124,12 +128,44 @@ public class MCPToolService {
     private String callCreateReminder(Map<String, Object> params) {
         try {
             log.debug("📤 Appel create_reminder avec params: {}", params);
-            Long taskId = Long.parseLong(params.get("taskId").toString());
-            String reminderTime = (String) params.get("reminderTime");
-            String message = (String) params.getOrDefault("message", "Rappel de tâche");
+
+            // taskId (optionnel)
+            Long taskId = null;
+            Object taskIdObj = params.get("taskId");
+            if (taskIdObj != null) {
+                try {
+                    taskId = Long.parseLong(String.valueOf(taskIdObj));
+                } catch (NumberFormatException nfe) {
+                    log.warn("⚠️ taskId fourni invalide: {}", taskIdObj);
+                }
+            }
+
+            // reminderTime ou dueDate (optionnel, valeur par défaut +1h)
+            String reminderTime = null;
+            Object reminderObj = params.get("reminderTime");
+            if (reminderObj != null) {
+                reminderTime = String.valueOf(reminderObj);
+            } else if (params.get("dueDate") != null) {
+                reminderTime = String.valueOf(params.get("dueDate"));
+            } else {
+                reminderTime = LocalDateTime.now().plusHours(1).toString();
+            }
+
+            // message ou title (optionnel, valeur par défaut)
+            String message = null;
+            Object messageObj = params.get("message");
+            if (messageObj != null) {
+                message = String.valueOf(messageObj);
+            } else if (params.get("title") != null) {
+                message = String.valueOf(params.get("title"));
+            } else {
+                message = "Rappel de tâche";
+            }
 
             Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("taskId", taskId);
+            if (taskId != null) {
+                requestBody.put("taskId", taskId);
+            }
             requestBody.put("reminderTime", reminderTime);
             requestBody.put("message", message);
 

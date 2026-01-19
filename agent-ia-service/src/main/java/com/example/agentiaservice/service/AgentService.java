@@ -75,6 +75,144 @@ public class AgentService {
 
         AgentResponse agentResponse = new AgentResponse(message, conversationId);
 
+        // Raccourci: commandes directes (ex: "create_task" ou "create_task title:...; description:...;")
+        String trimmed = message.trim();
+        String lowered = trimmed.toLowerCase();
+        
+        // create_task
+        if (lowered.startsWith("create_task")) {
+            try {
+                Map<String, Object> quickParams = parseCreateTaskShorthand(trimmed);
+
+                long toolStartTime = System.currentTimeMillis();
+                String toolResult = mcpToolService.executeTool("create_task", quickParams);
+                long toolExecutionTime = System.currentTimeMillis() - toolStartTime;
+
+                ToolExecutionResult execution = new ToolExecutionResult(
+                        "create_task",
+                        "Créer une nouvelle tâche",
+                        true,
+                        toolResult
+                );
+                execution.setExecutionTime(toolExecutionTime);
+                agentResponse.addToolExecution(execution);
+
+                String finalResponseQuick = "✅ Tâche créée avec succès:\n" + toolResult;
+
+                // Sauvegarder en base de données
+                ChatMessage chatMsg = new ChatMessage(
+                        null,
+                        userId != null ? userId : "anonymous",
+                        conversationId,
+                        message,
+                        finalResponseQuick,
+                        "USER",
+                        LocalDateTime.now()
+                );
+                chatMessageRepository.save(chatMsg);
+
+                agentResponse.setMessage(finalResponseQuick);
+                agentResponse.setResponseTime(System.currentTimeMillis() - startTime);
+                agentResponse.setTokensUsed(estimateTokenCount(finalResponseQuick));
+                log.info("✅ Commande rapide create_task exécutée en {}ms", agentResponse.getResponseTime());
+                return agentResponse;
+            } catch (Exception e) {
+                log.error("❌ Erreur commande rapide create_task: {}", e.getMessage());
+                agentResponse.setMessage("Erreur: " + e.getMessage());
+                agentResponse.setResponseTime(System.currentTimeMillis() - startTime);
+                return agentResponse;
+            }
+        }
+        
+        // create_reminder
+        if (lowered.startsWith("create_reminder")) {
+            try {
+                Map<String, Object> quickParams = parseCreateReminderShorthand(trimmed);
+
+                long toolStartTime = System.currentTimeMillis();
+                String toolResult = mcpToolService.executeTool("create_reminder", quickParams);
+                long toolExecutionTime = System.currentTimeMillis() - toolStartTime;
+
+                ToolExecutionResult execution = new ToolExecutionResult(
+                        "create_reminder",
+                        "Créer un nouveau rappel",
+                        true,
+                        toolResult
+                );
+                execution.setExecutionTime(toolExecutionTime);
+                agentResponse.addToolExecution(execution);
+
+                String finalResponseQuick = "✅ Rappel créé avec succès:\n" + toolResult;
+
+                ChatMessage chatMsg = new ChatMessage(
+                        null,
+                        userId != null ? userId : "anonymous",
+                        conversationId,
+                        message,
+                        finalResponseQuick,
+                        "USER",
+                        LocalDateTime.now()
+                );
+                chatMessageRepository.save(chatMsg);
+
+                agentResponse.setMessage(finalResponseQuick);
+                agentResponse.setResponseTime(System.currentTimeMillis() - startTime);
+                agentResponse.setTokensUsed(estimateTokenCount(finalResponseQuick));
+                log.info("✅ Commande rapide create_reminder exécutée en {}ms", agentResponse.getResponseTime());
+                return agentResponse;
+            } catch (Exception e) {
+                log.error("❌ Erreur commande rapide create_reminder: {}", e.getMessage());
+                agentResponse.setMessage("Erreur: " + e.getMessage());
+                agentResponse.setResponseTime(System.currentTimeMillis() - startTime);
+                return agentResponse;
+            }
+        }
+        
+        // list_tasks
+        if (lowered.startsWith("list_tasks")) {
+            try {
+                Map<String, Object> quickParams = new HashMap<>();
+                // Pas de paramètres requis pour list_tasks
+
+                long toolStartTime = System.currentTimeMillis();
+                String toolResult = mcpToolService.executeTool("list_tasks", quickParams);
+                long toolExecutionTime = System.currentTimeMillis() - toolStartTime;
+
+                ToolExecutionResult execution = new ToolExecutionResult(
+                        "list_tasks",
+                        "Lister toutes les tâches",
+                        true,
+                        toolResult
+                );
+                execution.setExecutionTime(toolExecutionTime);
+                agentResponse.addToolExecution(execution);
+
+                String finalResponseQuick = "📋 Liste des tâches:\n" + toolResult;
+
+                ChatMessage chatMsg = new ChatMessage(
+                        null,
+                        userId != null ? userId : "anonymous",
+                        conversationId,
+                        message,
+                        finalResponseQuick,
+                        "USER",
+                        LocalDateTime.now()
+                );
+                chatMessageRepository.save(chatMsg);
+
+                agentResponse.setMessage(finalResponseQuick);
+                agentResponse.setResponseTime(System.currentTimeMillis() - startTime);
+                agentResponse.setTokensUsed(estimateTokenCount(finalResponseQuick));
+                log.info("✅ Commande rapide list_tasks exécutée en {}ms", agentResponse.getResponseTime());
+                return agentResponse;
+            } catch (Exception e) {
+                log.error("❌ Erreur commande rapide list_tasks: {}", e.getMessage());
+                agentResponse.setMessage("Erreur: " + e.getMessage());
+                agentResponse.setResponseTime(System.currentTimeMillis() - startTime);
+                return agentResponse;
+            }
+        }
+
         // Première passe: obtenir la réponse de l'agent
         String initialResponse = chatClient.prompt()
                 .user(message)
@@ -195,6 +333,95 @@ public class AgentService {
     private int estimateTokenCount(String text) {
         // Estimation approximative: 1 token ≈ 4 caractères
         return (int) Math.ceil(text.length() / 4.0);
+    }
+
+    /**
+     * Parsing tolérant pour la commande "create_task"
+     * Formats supportés:
+     *  - "create_task"
+     *  - "create_task title:Acheter lait; description:Chez Monoprix; priority:HIGH; dueDate:2026-01-08"
+     *  - séparateurs ';' ou espaces, clés insensibles à la casse
+     */
+    private Map<String, Object> parseCreateTaskShorthand(String msg) {
+        Map<String, Object> params = new HashMap<>();
+        // Valeurs par défaut
+        params.put("title", "Nouvelle tâche");
+        params.put("description", "Tâche créée par l'assistant IA");
+        params.put("priority", "MEDIUM");
+
+        String after = msg.replaceFirst("(?i)^create_task", "").trim();
+        if (after.isEmpty()) {
+            return params;
+        }
+
+        // Remplacer les séparateurs multiples par ';'
+        String normalized = after.replaceAll("\\s*;\\s*", ";");
+        // Si pas de ';', essayer de découper par espace entre paires clé:valeur
+        if (!normalized.contains(";")) {
+            normalized = normalized.replaceAll("\\s+(?=[a-zA-Z]+:)", ";");
+        }
+
+        String[] pairs = normalized.split(";");
+        for (String pair : pairs) {
+            String p = pair.trim();
+            if (p.isEmpty()) continue;
+            // clé:valeur
+            int idx = p.indexOf(":");
+            if (idx <= 0 || idx >= p.length() - 1) continue;
+            String key = p.substring(0, idx).trim().toLowerCase();
+            String value = p.substring(idx + 1).trim();
+            switch (key) {
+                case "title" -> params.put("title", value);
+                case "description" -> params.put("description", value);
+                case "priority" -> params.put("priority", value.toUpperCase());
+                case "duedate" -> params.put("dueDate", value);
+                default -> {
+                    // ignorer clés inconnues
+                }
+            }
+        }
+        return params;
+    }
+
+    /**
+     * Parsing pour la commande "create_reminder"
+     * Formats supportés:
+     *  - "create_reminder"
+     *  - "create_reminder title:Appeler médecin; dueDate:2026-01-08T10:00"
+     */
+    private Map<String, Object> parseCreateReminderShorthand(String msg) {
+        Map<String, Object> params = new HashMap<>();
+        // Valeurs par défaut
+        params.put("title", "Nouveau rappel");
+        params.put("dueDate", LocalDateTime.now().plusHours(1).toString());
+
+        String after = msg.replaceFirst("(?i)^create_reminder", "").trim();
+        if (after.isEmpty()) {
+            return params;
+        }
+
+        String normalized = after.replaceAll("\\s*;\\s*", ";");
+        if (!normalized.contains(";")) {
+            normalized = normalized.replaceAll("\\s+(?=[a-zA-Z]+:)", ";");
+        }
+
+        String[] pairs = normalized.split(";");
+        for (String pair : pairs) {
+            String p = pair.trim();
+            if (p.isEmpty()) continue;
+            int idx = p.indexOf(":");
+            if (idx <= 0 || idx >= p.length() - 1) continue;
+            String key = p.substring(0, idx).trim().toLowerCase();
+            String value = p.substring(idx + 1).trim();
+            switch (key) {
+                case "title" -> params.put("title", value);
+                case "duedate" -> params.put("dueDate", value);
+                default -> {
+                    // ignorer clés inconnues
+                }
+            }
+        }
+        return params;
     }
 
     public String chat(String message) {

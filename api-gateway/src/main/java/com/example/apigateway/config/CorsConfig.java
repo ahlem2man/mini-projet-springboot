@@ -15,13 +15,14 @@ public class CorsConfig {
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration corsConfig = new CorsConfiguration();
         
-        // Autorise ton frontend Angular
-        corsConfig.setAllowedOrigins(Arrays.asList("http://localhost:4200"));
+        // Autorise tous les ports localhost (4200, 52198, 64256, etc.)
+        corsConfig.setAllowedOriginPatterns(Arrays.asList("http://localhost:*"));
         corsConfig.setMaxAge(3600L);
         
-        // Autorise les méthodes et les headers nécessaires
-        corsConfig.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        corsConfig.setAllowedHeaders(Arrays.asList("Content-Type", "Authorization"));
+        // Autorise toutes les méthodes et tous les headers
+        corsConfig.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
+        corsConfig.setAllowedHeaders(Arrays.asList("*"));
+        corsConfig.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
         
         // Important pour le Token JWT (Point 5.4)
         corsConfig.setAllowCredentials(true);

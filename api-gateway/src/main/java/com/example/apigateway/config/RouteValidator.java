@@ -10,7 +10,8 @@ public class RouteValidator {
     // Liste des URLs qui ne nécessitent PAS de token
     public static final List<String> openApiEndpoints = List.of(
             "/auth/login",
-            "/eureka"
+            "/eureka",
+            "/api/agent/stream"  // SSE streaming - EventSource ne peut pas envoyer de headers
     );
 
     public Predicate<ServerHttpRequest> isSecured =
